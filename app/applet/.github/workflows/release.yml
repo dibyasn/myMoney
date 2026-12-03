@@ -1,0 +1,55 @@
+name: Release Build and Publish
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Grant Execute Permission for Gradle Wrapper
+        run: chmod +x gradlew
+
+      - name: Assemble Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK Artifact
+        run: |
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/MyMoney-v1.3.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.0
+          name: Release v1.3.0
+          body: |
+            ### My Money v1.3.0
+            - Fixed Gemini API quota display: only shown when an API key is configured.
+            - Added On-Device Offline mode indicator for AI Assistant and Receipt Scanner.
+            - Upgraded all icons to Material 3 AutoMirrored standards.
+            - Modernized IntentCompat for Android 13+ support.
+            - Download `MyMoney-v1.3.0.apk` below to install on your Android device.
+          files: release-artifacts/MyMoney-v1.3.0.apk
+          draft: false
+          prerelease: false

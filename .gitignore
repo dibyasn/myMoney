@@ -1,7 +1,11 @@
 # Ignore everything at repository root so source code, configs, and secrets are never pushed to the public releases repo
 /*
 
-# Keep only .gitignore and the release/ folder containing APK files
+# Keep only .gitignore, .github/ workflows, and the release/ folder containing APK files
 !.gitignore
+!.github/
+!.github/*
+!.github/**
 !release/
+!release/*
 !release/**
