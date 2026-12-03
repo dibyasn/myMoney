@@ -1,0 +1,43 @@
+name: Auto Release APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "release/*.apk"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_FILE=$(find release -maxdepth 1 -name '*.apk' | sort -V | tail -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "No APK file found in release/"
+            exit 1
+          fi
+
+          VERSION_TAG=$(basename "$APK_FILE" | grep -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)*' | head -n 1)
+          if [ -z "$VERSION_TAG" ]; then
+            VERSION_TAG="v1.0.${{ github.run_number }}"
+          fi
+
+          echo "Publishing $APK_FILE as release $VERSION_TAG"
+          if gh release view "$VERSION_TAG" >/dev/null 2>&1; then
+            gh release upload "$VERSION_TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$VERSION_TAG" "$APK_FILE" \
+              --title "My Money $VERSION_TAG" \
+              --notes "Automated release of My Money ($VERSION_TAG)."
+          fi
